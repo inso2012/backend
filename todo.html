@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Todo App</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f4f4; margin: 0; padding: 0; }
+        .container { max-width: 500px; margin: 40px auto; background: #fff; padding: 24px 32px 32px 32px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #333; }
+        form { display: flex; gap: 8px; margin-bottom: 24px; }
+        input[type="text"] { flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+        button { padding: 8px 16px; border: none; background: #007bff; color: #fff; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        ul { list-style: none; padding: 0; }
+        li { background: #f9f9f9; margin-bottom: 8px; padding: 12px; border-radius: 4px; display: flex; align-items: center; justify-content: space-between; }
+        .completed { text-decoration: line-through; color: #888; }
+        .actions button { margin-left: 8px; background: #28a745; }
+        .actions button.delete { background: #dc3545; }
+        .actions button:hover { opacity: 0.8; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Todo App</h1>
+        <form id="todo-form">
+            <input type="text" id="todo-input" placeholder="Add a new todo..." required />
+            <button type="submit">Add</button>
+        </form>
+        <ul id="todo-list"></ul>
+    </div>
+    <script>
+        // Replace with your backend API endpoints
+        const API_BASE = 'http://localhost:3000/api/todos';
+
+        async function fetchTodos() {
+            const res = await fetch(API_BASE);
+            return res.json();
+        }
+
+        async function addTodo(title) {
+            const res = await fetch(API_BASE, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title })
+            });
+            return res.json();
+        }
+
+        async function updateTodo(id, updates) {
+            const res = await fetch(`${API_BASE}/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(updates)
+            });
+            return res.json();
+        }
+
+        async function deleteTodo(id) {
+            await fetch(`${API_BASE}/${id}`, { method: 'DELETE' });
+        }
+
+        function renderTodos(todos) {
+            const list = document.getElementById('todo-list');
+            list.innerHTML = '';
+            todos.forEach(todo => {
+                const li = document.createElement('li');
+                const span = document.createElement('span');
+                span.textContent = todo.title;
+                if (todo.completed) span.classList.add('completed');
+                span.onclick = async () => {
+                    await updateTodo(todo._id, { completed: !todo.completed });
+                    loadTodos();
+                };
+                li.appendChild(span);
+                const actions = document.createElement('div');
+                actions.className = 'actions';
+                const completeBtn = document.createElement('button');
+                completeBtn.textContent = todo.completed ? 'Undo' : 'Complete';
+                completeBtn.onclick = async (e) => {
+                    e.stopPropagation();
+                    await updateTodo(todo._id, { completed: !todo.completed });
+                    loadTodos();
+                };
+                actions.appendChild(completeBtn);
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = 'Delete';
+                deleteBtn.className = 'delete';
+                deleteBtn.onclick = async (e) => {
+                    e.stopPropagation();
+                    await deleteTodo(todo._id);
+                    loadTodos();
+                };
+                actions.appendChild(deleteBtn);
+                li.appendChild(actions);
+                list.appendChild(li);
+            });
+        }
+
+        async function loadTodos() {
+            const todos = await fetchTodos();
+            renderTodos(todos);
+        }
+
+        document.getElementById('todo-form').onsubmit = async function(e) {
+            e.preventDefault();
+            const input = document.getElementById('todo-input');
+            const title = input.value.trim();
+            if (title) {
+                await addTodo(title);
+                input.value = '';
+                loadTodos();
+            }
+        };
+
+        loadTodos();
+    </script>
+</body>
+</html>
